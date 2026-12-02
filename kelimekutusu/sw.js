@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kelime-kutusu-v5.03';
+const CACHE_NAME = 'kelime-kutusu-v5.04';
 const ASSETS = [
   'index.html',
   'manifest.json',

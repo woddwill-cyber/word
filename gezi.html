@@ -11,6 +11,7 @@
             theme: {
                 extend: {
                     colors: {
+                        sky: {50:'#eef8f6',100:'#d6eeea',200:'#addcd5',400:'#3fb0a4',500:'#14897f',600:'#0f6e68',700:'#0b5853',800:'#084541'},
                         brand: {
                             50: '#eef8ff',
                             100: '#d8eeff',
@@ -27,10 +28,10 @@
     <!-- FontAwesome İkonları -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- Google Fonts Inter -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <style>
         body {
-            font-family: 'Inter', sans-serif;
+            font-family: 'Manrope', system-ui, sans-serif;
         }
         /* Özel kaydırma çubuğu */
         ::-webkit-scrollbar {
@@ -48,13 +49,22 @@
             background: #94a3b8;
         }
         .calendar-day-selected {
-            background-color: #0284c7 !important;
+            background-color: #0f6e68 !important;
             color: #ffffff !important;
         }
         .calendar-day-in-range {
-            background-color: #e0f2fe !important;
-            color: #0369a1 !important;
+            background-color: #d6eeea !important;
+            color: #0b5853 !important;
         }
+        body { background:#f3f6f5 !important; }
+        main > aside > div, main > section > div { border-radius:20px; border-color:#e3eae8; box-shadow:0 1px 2px rgba(8,69,65,.05); }
+        button { touch-action:manipulation; }
+        button:focus-visible, select:focus-visible { outline:2px solid #14897f; outline-offset:2px; }
+        @media (hover:none) { .group .opacity-0 { opacity:1 !important; } }
+        [id$="Modal"] > div { max-height:92vh; overflow-y:auto; animation:pop .16s ease-out; }
+        @keyframes pop { from { opacity:0; transform:translateY(8px); } }
+        #toastNotification { z-index:60; }
+        @media (prefers-reduced-motion:reduce) { * { animation:none !important; transition:none !important; } }
     </style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col antialiased">
@@ -64,14 +74,14 @@
     </div>
 
     <!-- Üst Başlık (Navbar) -->
-    <header class="bg-white/80 backdrop-blur-md border-b border-slate-200 sticky top-0 z-40">
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-40">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
             <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-sky-600 to-cyan-500 flex items-center justify-center text-white shadow-md shadow-sky-500/20">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-sky-700 to-sky-500 flex items-center justify-center text-white shadow-md shadow-sky-500/20">
                     <i class="fa-solid fa-compass text-xl"></i>
                 </div>
                 <div>
-                    <h1 class="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-sky-600 to-blue-800 leading-tight">Rotam</h1>
+                    <h1 class="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-sky-600 to-sky-800 leading-tight">Rotam</h1>
                     <p class="text-xs text-slate-400">Akıllı Seyahat & Rota Planlayıcı</p>
                 </div>
             </div>
@@ -166,7 +176,7 @@
                         <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-100 text-sky-800" id="currentTripDurationBadge">0 Gün</span>
                         <h2 class="text-base font-bold text-slate-800" id="currentDayTitle">Gün Detayı</h2>
                     </div>
-                    <div class="flex items-center gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
                         <!-- Tüm Aktiviteleri Başka Güne Taşı Butonu -->
                         <button onclick="openMoveDayActivitiesModal()" title="Bu gündeki tüm aktiviteleri başka bir güne taşı" class="inline-flex items-center gap-1.5 text-xs bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 px-3 py-1.5 rounded-lg font-medium transition">
                             <i class="fa-solid fa-arrows-turn-to-dots"></i> Günü Taşı
@@ -199,10 +209,27 @@
                     <button onclick="switchTab('shopping')" id="tab-shopping" class="py-3 px-4 font-semibold text-xs sm:text-sm border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2 transition whitespace-nowrap">
                         <i class="fa-solid fa-bag-shopping"></i> Alışveriş Listesi
                     </button>
+                <button onclick="switchTab('map')" id="tab-map" class="py-3 px-4 font-semibold text-xs sm:text-sm border-b-2 border-transparent text-slate-500 flex items-center gap-2 whitespace-nowrap"><i class="fa-solid fa-map"></i> Harita</button>
+                    <button onclick="switchTab('budget')" id="tab-budget" class="py-3 px-4 font-semibold text-xs sm:text-sm border-b-2 border-transparent text-slate-500 flex items-center gap-2 whitespace-nowrap"><i class="fa-solid fa-wallet"></i> Bütçe</button>
+                    </div>
+
+                <div id="content-map" class="p-4 hidden flex-col"><p class="text-xs text-slate-500 mb-2">Günlük plan sekmesinde günlere şehir ekle. Şehre dokununca o günün planı açılır.</p><div id="map" class="w-full h-96 rounded-xl bg-slate-100" style="position:relative;z-index:0"></div></div>
+                <div id="content-budget" class="p-6 hidden flex-col gap-3">
+                    <div id="budgetTotals"></div><p id="budgetCats" class="text-xs text-slate-500"></p>
+                    <form onsubmit="addItem(event,'expenses')" class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                        <input name="text" required placeholder="Açıklama" class="border border-slate-300 rounded-lg px-2 py-2 text-xs bg-white min-w-0">
+                        <input name="amount" required type="number" min="0" step="0.01" inputmode="decimal" placeholder="Tutar" class="border border-slate-300 rounded-lg px-2 py-2 text-xs bg-white min-w-0">
+                        <select name="currency" class="border border-slate-300 rounded-lg px-2 py-2 text-xs bg-white min-w-0"><option>TL</option><option>EUR</option><option>USD</option><option>JPY</option></select>
+                        <select name="cat" class="border border-slate-300 rounded-lg px-2 py-2 text-xs bg-white min-w-0"><option>Uçak / Ulaşım</option><option>Otel</option><option>Yemek</option><option>Gezi</option><option>Alışveriş</option><option>Diğer</option></select>
+                        <input name="date" type="date" class="border border-slate-300 rounded-lg px-2 py-2 text-xs bg-white min-w-0">
+                        <button class="px-3 py-2 text-xs font-semibold rounded-lg bg-sky-600 text-white">Harcama ekle</button>
+                    </form>
+                    <div id="budgetList"></div>
                 </div>
 
                 <!-- Sekme 1: Zaman Çizelgesi (İtinerary) -->
                 <div id="content-itinerary" class="p-6 flex-1 flex flex-col">
+                    <div id="dayBar" class="mb-5"></div>
                     <div id="emptyDayState" class="hidden flex-col items-center justify-center py-12 text-center text-slate-400">
                         <div class="w-16 h-16 rounded-full bg-slate-100 flex items-center justify-center text-2xl text-slate-400 mb-3">
                             <i class="fa-regular fa-clock"></i>
@@ -277,7 +304,7 @@
     <!-- MODALLAR -->
 
     <!-- 0. Tarih Aralığı Dışı / Seyahati Genişlet Modalı -->
-    <div id="expandTripModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div id="expandTripModal" class="fixed inset-0 bg-slate-900/50 z-50 hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl w-full max-w-sm p-6 shadow-2xl text-center">
             <div class="w-12 h-12 rounded-full bg-sky-100 text-sky-600 flex items-center justify-center text-xl mx-auto mb-3">
                 <i class="fa-regular fa-calendar-plus"></i>
@@ -294,7 +321,7 @@
     </div>
 
     <!-- 1. Yeni Seyahat Modalı -->
-    <div id="newTripModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div id="newTripModal" class="fixed inset-0 bg-slate-900/50 z-50 hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl w-full max-w-md p-6 shadow-2xl">
             <div class="flex justify-between items-center mb-4">
                 <h3 class="text-lg font-bold text-slate-800">Yeni Seyahat Oluştur</h3>
@@ -328,7 +355,7 @@
     </div>
 
     <!-- 2. Aktivite / Plan Ekle Modalı -->
-    <div id="addPlanModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div id="addPlanModal" class="fixed inset-0 bg-slate-900/50 z-50 hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl w-full max-w-md p-6 shadow-2xl">
             <div class="flex justify-between items-center mb-4">
                 <h3 class="text-lg font-bold text-slate-800">Aktivite / Durak Ekle</h3>
@@ -374,7 +401,7 @@
     </div>
 
     <!-- 2.1 Aktivite Düzenle Modalı -->
-    <div id="editPlanModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div id="editPlanModal" class="fixed inset-0 bg-slate-900/50 z-50 hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl w-full max-w-md p-6 shadow-2xl">
             <div class="flex justify-between items-center mb-4">
                 <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
@@ -424,7 +451,7 @@
     </div>
 
     <!-- 2.2 Tüm Günü Taşı Modalı -->
-    <div id="moveDayModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div id="moveDayModal" class="fixed inset-0 bg-slate-900/50 z-50 hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl w-full max-w-md p-6 shadow-2xl">
             <div class="flex justify-between items-center mb-4">
                 <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
@@ -455,7 +482,7 @@
     </div>
 
     <!-- 3. Alışveriş Listesi Ekle Modalı -->
-    <div id="addShoppingModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div id="addShoppingModal" class="fixed inset-0 bg-slate-900/50 z-50 hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl w-full max-w-md p-6 shadow-2xl">
             <div class="flex justify-between items-center mb-4">
                 <h3 class="text-lg font-bold text-slate-800">Alışveriş / Hediye Ekle</h3>
@@ -491,7 +518,7 @@
     </div>
 
     <!-- 4. Mekan / Not Ekle Modalı -->
-    <div id="addPlaceModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div id="addPlaceModal" class="fixed inset-0 bg-slate-900/50 z-50 hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl w-full max-w-md p-6 shadow-2xl">
             <div class="flex justify-between items-center mb-4">
                 <h3 class="text-lg font-bold text-slate-800">Gezilecek Yer / Not Ekle</h3>
@@ -519,7 +546,7 @@
     </div>
 
     <!-- 5. Bavul Listesi Ekle Modalı -->
-    <div id="addChecklistModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div id="addChecklistModal" class="fixed inset-0 bg-slate-900/50 z-50 hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl w-full max-w-md p-6 shadow-2xl">
             <div class="flex justify-between items-center mb-4">
                 <h3 class="text-lg font-bold text-slate-800">Hazırlık Maddesi Ekle</h3>
@@ -551,7 +578,8 @@
     <!-- Bildirim / Toast Alanı -->
     <div id="toastNotification" class="fixed bottom-5 right-5 z-50 bg-slate-800 text-white px-4 py-2.5 rounded-xl shadow-xl text-sm flex items-center gap-2 transform transition-all duration-300 opacity-0 pointer-events-none translate-y-3">
         <i class="fa-solid fa-circle-check text-emerald-400" id="toastIcon"></i>
-        <span id="toastMessage">İşlem başarıyla gerçekleştirildi.</span>
+        <span id="toastMessage"></span>
+        <button id="toastUndo" type="button" class="hidden ml-2 font-bold text-amber-300 underline">Geri al</button>
     </div>
 
     <!-- Firebase SDK Modülü (Doğrudan Yapılandırılmış) -->
@@ -585,6 +613,10 @@
         // Buluttan anlık dinleme (Realtime Sync)
         window.cloudReady = false;
         onSnapshot(tripDocRef, (snap) => {
+            // Kendi yazdığımız değişiklik için ekranı ikinci kez çizme
+            if (snap.metadata.hasPendingWrites) return;
+            // Çevrimdışı "boş" yanıtı gerçek veri sayma: örnek veri buluttakinin üstüne yazılabilir
+            if (!snap.exists() && snap.metadata.fromCache) return;
             updateCloudStatus("Bulut Bağlı", "bg-emerald-500");
             const first = !window.cloudReady;
             window.cloudReady = true;
@@ -682,6 +714,7 @@
 
         // Buluta kaydetme tetikleyicisi
         function notifyDataChanged() {
+            try { localStorage.setItem(LS_TRIPS, JSON.stringify(window.trips)); } catch (e) {}
             if (typeof window.syncTripsToCloud === 'function') {
                 window.syncTripsToCloud();
             }
@@ -794,22 +827,37 @@
 
         window.showToast = (...a) => showToast(...a);
         // --- Bildirim Toast Gösterme ---
-        function showToast(message, type = 'success') {
+        let toastTimer = null;
+        function showToast(message, type = 'success', undo = null) {
             const toast = document.getElementById('toastNotification');
-            const msgEl = document.getElementById('toastMessage');
-            const iconEl = document.getElementById('toastIcon');
-
-            msgEl.textContent = message;
-            if (type === 'error') {
-                iconEl.className = 'fa-solid fa-circle-exclamation text-rose-400';
-            } else {
-                iconEl.className = 'fa-solid fa-circle-check text-emerald-400';
-            }
-
-            toast.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-3');
-            setTimeout(() => {
+            const undoBtn = document.getElementById('toastUndo');
+            const hide = () => {
                 toast.classList.add('opacity-0', 'pointer-events-none', 'translate-y-3');
-            }, 3000);
+                undoBtn.classList.add('hidden');
+            };
+            document.getElementById('toastMessage').textContent = message;
+            document.getElementById('toastIcon').className = type === 'error'
+                ? 'fa-solid fa-circle-exclamation text-rose-400' : 'fa-solid fa-circle-check text-emerald-400';
+            undoBtn.classList.toggle('hidden', !undo);
+            undoBtn.onclick = () => { hide(); undo(); };
+            toast.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-3');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(hide, undo ? 6000 : 3000);
+        }
+
+        // Silme işlemlerinden önce seyahatin kopyasını alır
+        function undoable(message) {
+            const before = JSON.stringify(getActiveTrip());
+            const id = getActiveTrip().id;
+            return () => showToast(message, 'success', () => {
+                const old = JSON.parse(before);
+                const i = trips.findIndex(t => t.id === id);
+                if (i === -1) trips.push(old); else trips[i] = old;
+                window.trips = trips;
+                activeTripId = id;
+                window.refreshAllViews();
+                notifyDataChanged();
+            });
         }
 
         // --- Aktif Seyahat ve Seçici İşlemleri ---
@@ -850,7 +898,17 @@
 
             const days = getDatesInRange(trip.startDate, trip.endDate);
 
+            const today = formatDateISO(new Date());
+            const left = Math.round((parseLocalDate(trip.startDate) - parseLocalDate(today)) / 86400000);
+            const when = left > 0 ? `Yola ${left} gün kaldı` : today <= trip.endDate ? `Seyahattesiniz: ${1 - left}. gün` : 'Seyahat tamamlandı';
+            const items = trip.checklist || [];
+            const pct = items.length ? Math.round(items.filter(x => x.checked).length / items.length * 100) : 0;
+
             container.innerHTML = `
+                <div class="text-xs text-slate-500">
+                    <div class="flex justify-between gap-2"><span class="font-semibold text-slate-700">${when}</span><span>Bavul %${pct}</span></div>
+                    <div class="h-1 mt-1.5 rounded-full bg-slate-100"><div class="h-full rounded-full bg-sky-400" style="width:${pct}%"></div></div>
+                </div>
                 <div class="flex items-center justify-between text-xs text-slate-500">
                     <span class="flex items-center gap-1.5"><i class="fa-regular fa-calendar text-sky-600"></i> ${formatDisplayDate(trip.startDate)} - ${formatDisplayDate(trip.endDate)}</span>
                     <span class="font-semibold text-slate-700 bg-sky-50 text-sky-700 px-2 py-0.5 rounded-md">${days.length} Gün</span>
@@ -873,6 +931,7 @@
             trips = trips.filter(t => t.id !== activeTripId);
             window.trips = trips;
             focusTrip(trips[0]);
+            try { localStorage.setItem(LS_ACTIVE, activeTripId); } catch (e) {}
             window.refreshAllViews();
             notifyDataChanged();
             showToast("Seyahat silindi.");
@@ -1075,6 +1134,8 @@
                 };
                 pillsContainer.appendChild(btn);
             });
+            const active = pillsContainer.children[activeSelectedDayIndex];
+            pillsContainer.scrollLeft = active.offsetLeft - pillsContainer.offsetLeft - (pillsContainer.clientWidth - active.clientWidth) / 2;
 
             // Başlık Güncelle
             document.getElementById('currentTripDurationBadge').textContent = `${tripDates.length} Günlük Rota`;
@@ -1116,7 +1177,7 @@
                         <div class="flex items-center justify-between">
                             <div class="flex items-center gap-2">
                                 <span class="text-xs font-bold text-sky-700 bg-sky-100/70 px-2.5 py-0.5 rounded-md flex items-center gap-1">
-                                    <i class="fa-regular fa-clock text-[10px]"></i> ${item.time || '--:--'}
+                                    <i class="fa-regular fa-clock text-[10px]"></i> ${esc(item.time || '--:--')}
                                 </span>
                                 <span class="text-[11px] font-medium px-2 py-0.5 rounded-md ${cat.bg}">
                                     ${cat.name}
@@ -1279,13 +1340,14 @@
         }
 
         function deletePlanItem(dateStr, itemId) {
+            const done = undoable("Aktivite kaldırıldı.");
             const trip = getActiveTrip();
             if (trip.itineraryDays && trip.itineraryDays[dateStr]) {
                 trip.itineraryDays[dateStr] = trip.itineraryDays[dateStr].filter(x => x.id !== itemId);
                 renderDayTimeline();
                 renderCalendar();
                 notifyDataChanged();
-                showToast("Aktivite kaldırıldı.");
+                done();
             }
         }
 
@@ -1323,15 +1385,17 @@
         }
 
         function deletePlace(placeId) {
+            const done = undoable("Mekan listeden silindi.");
             const trip = getActiveTrip();
             trip.places = (trip.places || []).filter(p => p.id !== placeId);
             renderPlaces();
             notifyDataChanged();
-            showToast("Mekan listeden silindi.");
+            done();
         }
 
         // --- Bavul & Kontrol Listesi (Checklist) ---
         function renderChecklist() {
+            renderActiveTripOverview();
             const trip = getActiveTrip();
             const container = document.getElementById('checklistContainer');
             container.innerHTML = '';
@@ -1392,11 +1456,12 @@
         }
 
         function deleteChecklistItem(id) {
+            const done = undoable("Madde silindi.");
             const trip = getActiveTrip();
             trip.checklist = (trip.checklist || []).filter(i => i.id !== id);
             renderChecklist();
             notifyDataChanged();
-            showToast("Madde silindi.");
+            done();
         }
 
         // --- Alışveriş Listesi (Shopping List) ---
@@ -1464,17 +1529,18 @@
         }
 
         function deleteShoppingItem(id) {
+            const done = undoable("Ürün listeden silindi.");
             const trip = getActiveTrip();
             trip.shoppingList = (trip.shoppingList || []).filter(i => i.id !== id);
             renderShoppingList();
             notifyDataChanged();
-            showToast("Ürün listeden silindi.");
+            done();
         }
 
         // --- Sekmeler Arası Geçiş ---
         function switchTab(tabKey) {
             activeTab = tabKey;
-            const tabs = ['itinerary', 'places', 'checklist', 'shopping'];
+            const tabs = ['itinerary', 'places', 'checklist', 'shopping', 'map', 'budget'];
             tabs.forEach(t => {
                 const btn = document.getElementById(`tab-${t}`);
                 const content = document.getElementById(`content-${t}`);
@@ -1495,6 +1561,10 @@
         }
 
         // --- Modal Açma/Kapama ---
+        const modals = () => document.querySelectorAll('[id$="Modal"]');
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') modals().forEach(m => m.classList.add('hidden')); });
+        document.addEventListener('mousedown', e => { if (e.target.id?.endsWith('Modal')) closeModal(e.target.id); });
+
         function openModal(modalId) {
             document.getElementById(modalId).classList.remove('hidden');
         }
@@ -1683,5 +1753,178 @@
             showToast("Madde kontrol listesine eklendi!");
         }
     </script>
+<script>
+// --- Şehir, harita, hava, rezervasyon, bütçe, yol tarifi ---
+const CITY_COLORS = ['#e8590c','#7048e8','#1971c2','#c2255c','#2f9e44','#f08c00','#0c8599','#5c3d2e'];
+const BTN = 'px-3 py-2 text-xs font-semibold rounded-lg bg-sky-600 text-white';
+const INP = 'border border-slate-300 rounded-lg px-2 py-2 text-xs bg-white min-w-0';
+const $ = id => document.getElementById(id);
+const tripDays = () => getDatesInRange(getActiveTrip().startDate, getActiveTrip().endDate);
+const curDay = () => tripDays()[activeSelectedDayIndex];
+const cityOf = d => getActiveTrip().cities?.[d] || '';
+const cityList = () => [...new Set(tripDays().map(cityOf).filter(Boolean))];
+const colorOf = c => CITY_COLORS[cityList().indexOf(c) % CITY_COLORS.length];
+const dirLink = q => `<a class="inline-block mt-2 text-xs font-semibold text-sky-600" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(q)}"><i class="fa-solid fa-diamond-turn-right"></i> Yol tarifi</a>`;
+
+async function geocode(name) {
+    const trip = getActiveTrip();
+    if (trip.geo?.[name]) return true;
+    try {
+        const r = await (await fetch(`https://geocoding-api.open-meteo.com/v1/search?count=1&language=tr&name=${encodeURIComponent(name)}`)).json();
+        const hit = r.results?.[0];
+        if (!hit) return false;
+        (trip.geo ||= {})[name] = { lat: hit.latitude, lon: hit.longitude };
+        return true;
+    } catch (e) { return false; }
+}
+
+async function setCity(value) {
+    const trip = getActiveTrip(), days = tripDays(), name = value.trim();
+    const old = cityOf(days[activeSelectedDayIndex]);
+    trip.cities ||= {};
+    // Sonraki boş (veya aynı şehirdeki) günlere de uygula
+    for (let i = activeSelectedDayIndex; i < days.length; i++) {
+        const c = trip.cities[days[i]] || '';
+        if (i > activeSelectedDayIndex && c && c !== old) break;
+        if (name) trip.cities[days[i]] = name; else delete trip.cities[days[i]];
+    }
+    renderCalendar(); renderDayTimeline();
+    if (name && !(await geocode(name))) showToast("Şehir haritada bulunamadı.", "error");
+    notifyDataChanged(); renderDayTimeline();
+}
+
+const weatherCache = {};
+async function showWeather(el, city, date) {
+    const g = getActiveTrip().geo?.[city];
+    if (!g) return;
+    const ahead = (parseLocalDate(date) - parseLocalDate(formatDateISO(new Date()))) / 86400000;
+    if (ahead < 0) return;
+    if (ahead > 15) { el.textContent = 'Hava tahmini 16 gün kala görünür.'; return; }
+    const key = g.lat + ',' + g.lon;
+    weatherCache[key] ||= fetch(`https://api.open-meteo.com/v1/forecast?latitude=${g.lat}&longitude=${g.lon}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=16`).then(r => r.json());
+    try {
+        const w = (await weatherCache[key]).daily, i = w.time.indexOf(date);
+        if (i < 0) return;
+        const code = w.weather_code[i];
+        const icon = code === 0 ? '☀️' : code <= 3 ? '⛅' : code <= 48 ? '🌫️' : code <= 67 ? '🌧️' : code <= 77 ? '❄️' : code <= 82 ? '🌦️' : code <= 86 ? '❄️' : '⛈️';
+        el.textContent = `${icon} ${Math.round(w.temperature_2m_max[i])}° / ${Math.round(w.temperature_2m_min[i])}° · Yağış %${w.precipitation_probability_max[i] ?? 0} (Open-Meteo)`;
+    } catch (e) { delete weatherCache[key]; }
+}
+
+function addItem(e, key) {
+    e.preventDefault();
+    const item = Object.fromEntries(new FormData(e.target));
+    item.id = 'x-' + Date.now();
+    item.date ||= curDay();
+    (getActiveTrip()[key] ||= []).push(item);
+    e.target.reset();
+    notifyDataChanged(); renderDayTimeline(); renderBudget();
+}
+function removeItem(key, id) {
+    const done = undoable("Kayıt silindi.");
+    const trip = getActiveTrip();
+    trip[key] = trip[key].filter(x => x.id !== id);
+    notifyDataChanged(); renderDayTimeline(); renderBudget(); done();
+}
+const trash = (key, id) => `<button onclick="removeItem('${key}','${esc(id)}')" aria-label="Sil" class="text-slate-400 hover:text-rose-500 p-1"><i class="fa-regular fa-trash-can text-xs"></i></button>`;
+
+function renderDayBar() {
+    const trip = getActiveTrip(), date = curDay(), city = cityOf(date);
+    const res = (trip.reservations || []).filter(r => r.date === date);
+    $('dayBar').innerHTML = `
+        <div class="flex items-center gap-2">
+            <span class="w-3 h-3 rounded-full shrink-0" style="background:${city ? colorOf(city) : '#cbd5e1'}"></span>
+            <input class="${INP} flex-1" value="${esc(city)}" placeholder="Bu gün hangi şehirdesin? (sonraki boş günlere de uygulanır)" onchange="setCity(this.value)">
+        </div>
+        <p id="weatherLine" class="text-xs text-slate-500 mt-1"></p>
+        ${res.map(r => `<div class="mt-2 p-3 rounded-xl border border-dashed border-sky-400 bg-sky-50 text-xs">
+            <div class="flex justify-between"><b>${esc(r.type)} · ${esc(r.title)} ${esc(r.time)}</b>${trash('reservations', r.id)}</div>
+            ${r.code ? `<p>Kod: <b class="select-all">${esc(r.code)}</b></p>` : ''}
+            ${r.address ? `<p>${esc(r.address)}</p>${dirLink(r.address)}` : ''}</div>`).join('')}
+        <details class="mt-2"><summary class="text-xs font-semibold text-sky-600 cursor-pointer">+ Rezervasyon ekle</summary>
+            <form onsubmit="addItem(event,'reservations')" class="grid grid-cols-2 gap-2 mt-2">
+                <select name="type" class="${INP}"><option>Uçuş</option><option>Otel</option><option>Tren / Otobüs</option><option>Restoran</option><option>Bilet</option></select>
+                <input name="time" type="time" class="${INP}">
+                <input name="title" required placeholder="Ad (otel, uçuş no)" class="${INP}">
+                <input name="code" placeholder="Rezervasyon kodu" class="${INP}">
+                <input name="address" placeholder="Adres" class="${INP} col-span-2">
+                <button class="${BTN} col-span-2">Kaydet</button>
+            </form></details>`;
+    if (city) showWeather($('weatherLine'), city, date);
+}
+
+function renderBudget() {
+    const list = getActiveTrip().expenses || [], n = tripDays().length;
+    const sum = key => list.reduce((o, x) => { const k = key(x); o[k] = (o[k] || 0) + Number(x.amount); return o; }, {});
+    const money = v => v.toLocaleString('tr-TR', { maximumFractionDigits: 2 });
+    $('budgetTotals').innerHTML = Object.entries(sum(x => x.currency)).map(([c, v]) => `<p class="text-lg font-bold">${money(v)} ${esc(c)} <span class="text-xs font-normal text-slate-500">günlük ortalama ${money(v / n)}</span></p>`).join('') || '<p class="text-xs text-slate-400">Henüz harcama yok.</p>';
+    $('budgetCats').textContent = Object.entries(sum(x => `${x.cat} (${x.currency})`)).map(([k, v]) => `${k}: ${money(v)}`).join(' · ');
+    $('budgetList').innerHTML = [...list].sort((a, b) => a.date.localeCompare(b.date)).map(x => `<div class="flex justify-between items-center py-2 border-b border-slate-100 text-xs"><span>${esc(x.cat)} · ${esc(x.text)} <span class="text-slate-400">${formatDisplayDate(x.date)}</span></span><span class="font-semibold">${money(Number(x.amount))} ${esc(x.currency)} ${trash('expenses', x.id)}</span></div>`).join('');
+}
+
+// Harita: Leaflet yalnızca sekme ilk açıldığında yüklenir
+let map, layer, leafletLoading;
+function loadLeaflet() {
+    return leafletLoading ||= new Promise((ok, fail) => {
+        const base = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/';
+        document.head.insertAdjacentHTML('beforeend', `<link rel="stylesheet" href="${base}leaflet.min.css">`);
+        const s = document.createElement('script');
+        s.src = base + 'leaflet.min.js';
+        s.onload = ok;
+        s.onerror = () => { leafletLoading = null; s.remove(); fail(); };
+        document.head.appendChild(s);
+    });
+}
+async function renderMap() {
+    if (activeTab !== 'map') return;
+    try { await loadLeaflet(); } catch (e) { return showToast("Harita yüklenemedi.", "error"); }
+    if (!map) {
+        map = L.map('map', { preferCanvas: true }).setView([39, 35], 5);
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap © CARTO' }).addTo(map);
+        layer = L.layerGroup().addTo(map);
+    }
+    map.invalidateSize();
+    layer.clearLayers();
+    const trip = getActiveTrip(), days = tripDays();
+    const path = days.map(d => trip.geo?.[cityOf(d)]).filter(Boolean).map(g => [g.lat, g.lon]);
+    L.polyline(path, { color: '#64748b', weight: 2, dashArray: '6 6' }).addTo(layer);
+    cityList().forEach(c => {
+        const g = trip.geo?.[c];
+        if (!g) return;
+        L.circleMarker([g.lat, g.lon], { radius: 11, color: '#fff', weight: 2, fillColor: colorOf(c), fillOpacity: 1 })
+            .bindTooltip(`${esc(c)}: ${days.map((d, i) => cityOf(d) === c ? i + 1 : 0).filter(Boolean).join(', ')}. gün`, { permanent: true, direction: 'top' })
+            .on('click', () => { activeSelectedDayIndex = days.findIndex(d => cityOf(d) === c); switchTab('itinerary'); syncCalendarMonth(curDay()); renderDayTimeline(); renderCalendar(); })
+            .addTo(layer);
+    });
+    if (path.length) map.fitBounds(path, { padding: [40, 40], maxZoom: 9 });
+}
+
+// Mevcut ekranlara ekle
+const baseCalendar = renderCalendar, baseTimeline = renderDayTimeline, basePlaces = renderPlaces, baseTab = switchTab;
+renderCalendar = () => {
+    baseCalendar();
+    const month = formatDateISO(currentCalendarDate).slice(0, 8), days = tripDays();
+    $('calendarGrid').querySelectorAll('button').forEach((b, i) => {
+        const d = month + String(i + 1).padStart(2, '0'), c = days.includes(d) && cityOf(d);
+        if (!c) return;
+        if (d === selectedCalendarDateStr) b.style.boxShadow = `0 0 0 3px ${colorOf(c)}`;
+        else b.style.setProperty('background-color', colorOf(c) + '40', 'important');
+    });
+};
+renderDayTimeline = () => {
+    baseTimeline();
+    const trip = getActiveTrip(), date = curDay();
+    tripDays().forEach((d, i) => { const c = cityOf(d), p = $('dayPillsContainer').children[i]; if (c) p.style.borderBottom = `4px solid ${colorOf(c)}`; });
+    const plans = [...(trip.itineraryDays?.[date] || [])].sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+    plans.forEach((p, i) => { if (p.location) $('timelineList').children[i].lastElementChild.insertAdjacentHTML('beforeend', dirLink([p.location, cityOf(date)].filter(Boolean).join(', '))); });
+    renderDayBar();
+};
+renderPlaces = () => {
+    basePlaces();
+    (getActiveTrip().places || []).forEach((p, i) => $('placesGrid').children[i].insertAdjacentHTML('beforeend', dirLink([p.name, p.location].filter(Boolean).join(', '))));
+    renderBudget(); renderMap();
+};
+switchTab = key => { baseTab(key); if (key === 'map') renderMap(); if (key === 'budget') renderBudget(); };
+</script>
 </body>
 </html>
